@@ -32,10 +32,11 @@ func getTestParcel() Parcel {
 func TestAddGetDelete(t *testing.T) {
 	// prepare
 	db, err := sql.Open("sqlite", "tracker.db") // настройте подключение к БД
+	require.NoError(t, err, "должно быть установленно соединение с БД")
+	defer db.Close()
+
 	store := NewParcelStore(db)
 	parcel := getTestParcel()
-
-	defer db.Close()
 
 	// add
 	// добавьте новую посылку в БД, убедитесь в отсутствии ошибки и наличии идентификатора
@@ -50,11 +51,9 @@ func TestAddGetDelete(t *testing.T) {
 
 	// проверьте, что значения всех полей в полученном объекте совпадают со значениями полей в переменной parcel
 
-	require.Equal(t, parcel.Client, retrieved.Client, "поле Client должно совпадать")
-	require.Equal(t, parcel.Status, retrieved.Status, "поле Status должно совпадать")
-	require.Equal(t, parcel.Address, retrieved.Address, "поле Address должно совпадать")
-	require.Equal(t, parcel.CreatedAt, retrieved.CreatedAt, "поле CreatedAt должно совпадать")
-	require.Equal(t, id, retrieved.Number, "поле Number должно совпадать с возвращенным ID")
+	expected := parcel
+	expected.Number = id
+	require.Equal(t, expected, retrieved, "полученная посылка должна совпать с ожидаемой")
 
 	// delete
 	// удалите добавленную посылку, убедитесь в отсутствии ошибки
@@ -71,10 +70,11 @@ func TestAddGetDelete(t *testing.T) {
 func TestSetAddress(t *testing.T) {
 	// prepare
 	db, err := sql.Open("sqlite", "tracker.db") // настройте подключение к БД
+	require.NoError(t, err, "должно быть установленно соединение с БД")
+	defer db.Close()
+
 	store := NewParcelStore(db)
 	parcel := getTestParcel()
-
-	defer db.Close()
 
 	// add
 	// добавьте новую посылку в БД, убедитесь в отсутствии ошибки и наличии идентификатора
@@ -92,17 +92,21 @@ func TestSetAddress(t *testing.T) {
 	// получите добавленную посылку и убедитесь, что адрес обновился
 	updated, err := store.Get(id)
 	require.NoError(t, err)
-	require.Equal(t, newAddress, updated.Address, "адрес должен быть обновлен")
+	expected := parcel
+	expected.Number = id
+	expected.Address = newAddress
+	require.Equal(t, expected, updated, "адрес должен быть обновлен")
 }
 
 // TestSetStatus проверяет обновление статуса
 func TestSetStatus(t *testing.T) {
 	// prepare
 	db, err := sql.Open("sqlite", "tracker.db") // настройте подключение к БД
+	require.NoError(t, err, "должно быть установленно соединение с БД")
+	defer db.Close()
+
 	store := NewParcelStore(db)
 	parcel := getTestParcel()
-
-	defer db.Close()
 
 	// add
 	// добавьте новую посылку в БД, убедитесь в отсутствии ошибки и наличии идентификатора
@@ -120,7 +124,10 @@ func TestSetStatus(t *testing.T) {
 	// получите добавленную посылку и убедитесь, что статус обновился
 	updated, err := store.Get(id)
 	require.NoError(t, err)
-	require.Equal(t, newStatus, updated.Status, "статус должен быть обновлен")
+	expected := parcel
+	expected.Number = id
+	expected.Status = newStatus
+	require.Equal(t, expected, updated, "статус должен быть обновлен")
 
 }
 
@@ -128,9 +135,10 @@ func TestSetStatus(t *testing.T) {
 func TestGetByClient(t *testing.T) {
 	// prepare
 	db, err := sql.Open("sqlite", "tracker.db") // настройте подключение к БД
-	store := NewParcelStore(db)
-
+	require.NoError(t, err, "должно быть установленно соединение с БД")
 	defer db.Close()
+
+	store := NewParcelStore(db)
 
 	parcels := []Parcel{
 		getTestParcel(),
@@ -173,8 +181,6 @@ func TestGetByClient(t *testing.T) {
 		expected, exists := parcelMap[parcel.Number]
 		require.True(t, exists, "посылка с ID %d должна быть в pacelMap", parcel.Number)
 		// убедитесь, что значения полей полученных посылок заполнены верно
-		require.Equal(t, expected.Status, parcel.Status, "поле Status должно совпадать")
-		require.Equal(t, expected.Address, parcel.Address, "поле Address должно совпадать")
-		require.Equal(t, expected.CreatedAt, parcel.CreatedAt, "поле CreatedAt должно совпадать")
+		require.Equal(t, expected, parcel, "посылка должна совпадать с ожидаемой")
 	}
 }
